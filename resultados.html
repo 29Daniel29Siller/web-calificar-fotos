@@ -6,6 +6,111 @@
     <title>Análisis de Resultados</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .contenedor-analisis {
+            max-width: 900px;
+            margin: 1.5rem auto;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+        }
+
+        .barra-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .barra-selector select {
+            padding: 0.55rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.95rem;
+            min-width: 220px;
+        }
+
+        .grid-detalle {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .dona-wrapper {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dona-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+            position: relative;
+            z-index: 2;
+        }
+
+        .foto-centro-dona {
+            position: absolute;
+            width: 132px;
+            height: 132px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .panel-votantes-detalle {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+        }
+
+        .resumen-metricas {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .resumen-metricas span {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 0.35rem 0.7rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .lista-detalle-votos {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .lista-detalle-votos li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.55rem 0.25rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .lista-detalle-votos li:last-child {
+            border-bottom: none;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -14,16 +119,35 @@
     </header>
 
     <main>
-        <div class="grid-fotos">
-            <div class="cuerpo-tarjeta" style="background: white; border-radius: 12px;">
-                <h3>Promedio por foto</h3>
-                <canvas id="graficaPromedios"></canvas>
+        <section class="contenedor-analisis">
+            <div class="barra-selector">
+                <div>
+                    <h2 style="margin: 0;">Detalle por foto</h2>
+                    <small style="color: #64748b;">Selecciona una foto para ver su dona central y quiénes votaron.</small>
+                </div>
+                <select id="selector-foto" aria-label="Seleccionar foto"></select>
             </div>
-            <div class="cuerpo-tarjeta" style="background: white; border-radius: 12px;">
-                <h3>Distribución general de notas (1–10)</h3>
-                <canvas id="graficaDistribucion"></canvas>
+
+            <div id="mensaje-estado" style="text-align: center; padding: 2rem; color: #64748b;">
+                Cargando resultados en vivo...
             </div>
-        </div>
+
+            <div id="contenido-analisis" class="grid-detalle" style="display: none;">
+                <div class="dona-wrapper">
+                    <img id="foto-centro" class="foto-centro-dona" src="" alt="Foto votada">
+                    <canvas id="graficaDonaFoto"></canvas>
+                </div>
+
+                <div class="panel-votantes-detalle">
+                    <div class="resumen-metricas">
+                        <span id="metrica-promedio">Promedio: -</span>
+                        <span id="metrica-total">Votos: 0</span>
+                    </div>
+                    <h3 style="margin-top: 0; margin-bottom: 0.6rem;">Votantes y calificación</h3>
+                    <ul id="lista-votantes" class="lista-detalle-votos"></ul>
+                </div>
+            </div>
+        </section>
     </main>
 
     <script type="module">
@@ -44,56 +168,143 @@
         const db = getFirestore(app);
         const q = query(collection(db, "fotos"), orderBy("creadoEn", "desc"));
 
-        let chartPromedios = null;
-        let chartDistribucion = null;
+        const selector = document.getElementById("selector-foto");
+        const mensajeEstado = document.getElementById("mensaje-estado");
+        const contenidoAnalisis = document.getElementById("contenido-analisis");
+        const fotoCentro = document.getElementById("foto-centro");
+        const metricaPromedio = document.getElementById("metrica-promedio");
+        const metricaTotal = document.getElementById("metrica-total");
+        const listaVotantes = document.getElementById("lista-votantes");
+
+        let fotosCargadas = [];
+        let idSeleccionado = null;
+        let instanciaDona = null;
+
+        const coloresNotas = [
+            "#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16",
+            "#22c55e", "#10b981", "#06b6d4", "#3b82f6", "#6366f1"
+        ];
+
+        selector.addEventListener("change", () => {
+            idSeleccionado = selector.value;
+            renderizarAnalisis();
+        });
 
         onSnapshot(q, (snapshot) => {
-            const fotos = snapshot.docs.map((d, idx) => ({
-                etiqueta: `Foto #${idx + 1}`,
-                votos: d.data().votos || {}
+            fotosCargadas = snapshot.docs.map((docSnap, index) => ({
+                id: docSnap.id,
+                numero: index + 1,
+                ...docSnap.data()
             }));
 
-            const promedios = fotos.map(f => {
-                const notas = Object.values(f.votos);
-                if (!notas.length) return 0;
-                return Number((notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2));
-            });
+            if (fotosCargadas.length === 0) {
+                contenidoAnalisis.style.display = "none";
+                mensajeEstado.style.display = "block";
+                mensajeEstado.textContent = "Aún no hay fotos publicadas para analizar.";
+                return;
+            }
+
+            if (!idSeleccionado || !fotosCargadas.some(f => f.id === idSeleccionado)) {
+                idSeleccionado = fotosCargadas[0].id;
+            }
+
+            selector.innerHTML = fotosCargadas.map(f => {
+                const votosObj = f.votos || {};
+                const cant = Object.keys(votosObj).length;
+                return `<option value="${f.id}" ${f.id === idSeleccionado ? "selected" : ""}>Foto #${f.numero} (${cant} voto${cant === 1 ? "" : "s"})</option>`;
+            }).join("");
+
+            mensajeEstado.style.display = "none";
+            contenidoAnalisis.style.display = "grid";
+            renderizarAnalisis();
+        });
+
+        function renderizarAnalisis() {
+            const foto = fotosCargadas.find(f => f.id === idSeleccionado);
+            if (!foto) return;
+
+            fotoCentro.src = foto.imagenBase64 || "";
+
+            const votosObj = foto.votos || {};
+            const entradas = Object.entries(votosObj);
+            const total = entradas.length;
+            const suma = entradas.reduce((acc, [_, nota]) => acc + Number(nota), 0);
+            const promedio = total > 0 ? (suma / total).toFixed(1) : "Sin votos";
+
+            metricaPromedio.textContent = `Promedio: ${promedio}`;
+            metricaTotal.textContent = `Votos: ${total}`;
+
+            if (total === 0) {
+                listaVotantes.innerHTML = `<li style="color:#94a3b8;">Nadie ha votado esta foto todavía.</li>`;
+            } else {
+                listaVotantes.innerHTML = entradas
+                    .sort((a, b) => Number(b[1]) - Number(a[1]))
+                    .map(([usuario, nota]) => `
+                        <li>
+                            <span>👤 ${usuario}</span>
+                            <strong>${nota} / 10</strong>
+                        </li>
+                    `).join("");
+            }
 
             const conteoNotas = Array(10).fill(0);
-            fotos.forEach(f => {
-                Object.values(f.votos).forEach(nota => {
-                    if (nota >= 1 && nota <= 10) conteoNotas[nota - 1]++;
-                });
-            });
-
-            const ctxProm = document.getElementById("graficaPromedios").getContext("2d");
-            if (chartPromedios) chartPromedios.destroy();
-            chartPromedios = new Chart(ctxProm, {
-                type: "bar",
-                data: {
-                    labels: fotos.map(f => f.etiqueta),
-                    datasets: [{
-                        label: "Promedio (1 a 10)",
-                        data: promedios,
-                        backgroundColor: "#2563eb"
-                    }]
-                },
-                options: { scales: { y: { beginAtZero: true, max: 10 } } }
-            });
-
-            const ctxDist = document.getElementById("graficaDistribucion").getContext("2d");
-            if (chartDistribucion) chartDistribucion.destroy();
-            chartDistribucion = new Chart(ctxDist, {
-                type: "doughnut",
-                data: {
-                    labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
-                    datasets: [{
-                        label: "Cantidad de votos",
-                        data: conteoNotas
-                    }]
+            entradas.forEach(([_, nota]) => {
+                const n = Number(nota);
+                if (n >= 1 && n <= 10) {
+                    conteoNotas[n - 1]++;
                 }
             });
-        });
+
+            const etiquetasActivas = [];
+            const datosActivos = [];
+            const coloresActivos = [];
+
+            conteoNotas.forEach((cantidad, idx) => {
+                if (cantidad > 0) {
+                    etiquetasActivas.push(`Nota ${idx + 1}`);
+                    datosActivos.push(cantidad);
+                    coloresActivos.push(coloresNotas[idx]);
+                }
+            });
+
+            const ctx = document.getElementById("graficaDonaFoto").getContext("2d");
+            if (instanciaDona) {
+                instanciaDona.destroy();
+            }
+
+            const sinDatos = datosActivos.length === 0;
+            instanciaDona = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: sinDatos ? ["Sin votos"] : etiquetasActivas,
+                    datasets: [{
+                        data: sinDatos ? [1] : datosActivos,
+                        backgroundColor: sinDatos ? ["#e2e8f0"] : coloresActivos,
+                        borderColor: "#ffffff",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "62%",
+                    plugins: {
+                        legend: {
+                            position: "bottom"
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    if (sinDatos) return "Sin votos registrados";
+                                    const cant = context.parsed;
+                                    return ` ${cant} voto${cant === 1 ? "" : "s"}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
     </script>
 </body>
 </html>
