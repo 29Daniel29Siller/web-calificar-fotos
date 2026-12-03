@@ -1,0 +1,238 @@
+:root {
+    --primario: #2563eb;
+    --primario-hover: #1d4ed8;
+    --fondo: #f1f5f9;
+    --texto: #1e293b;
+}
+
+body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: var(--fondo);
+    color: var(--texto);
+    margin: 0;
+    padding: 0;
+}
+
+#pantalla-inicio {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+}
+
+.caja-login {
+    background: white;
+    padding: 2.5rem;
+    border-radius: 12px;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.caja-login input {
+    width: 100%;
+    padding: 0.75rem;
+    margin: 1rem 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+header {
+    background: white;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.usuario-info {
+    font-weight: 600;
+    color: var(--primario);
+}
+
+.btn {
+    background-color: var(--primario);
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.btn:hover {
+    background-color: var(--primario-hover);
+}
+
+.btn:disabled {
+    background-color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.btn-secundario {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.btn-secundario:hover {
+    background-color: #cbd5e1;
+}
+
+.btn-peligro {
+    background-color: #ef4444;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+.btn-peligro:hover {
+    background-color: #dc2626;
+}
+
+main {
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+#panel-admin {
+    display: none;
+    background: #fffbeb;
+    border: 2px dashed #f59e0b;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.admin-controles {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.grid-fotos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.tarjeta-foto {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.tarjeta-foto img {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+}
+
+.cuerpo-tarjeta {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.control-voto {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: #f8fafc;
+    padding: 0.75rem;
+    border-radius: 8px;
+}
+
+.fila-rango {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.fila-rango input {
+    flex: 1;
+    cursor: pointer;
+}
+
+.panel-resultados {
+    display: none;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.grafica-barras {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 90px;
+    padding: 10px 5px 0;
+    background: #f8fafc;
+    border-radius: 6px;
+    margin: 0.75rem 0;
+    gap: 4px;
+}
+
+.columna-barra {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+}
+
+.barra {
+    width: 100%;
+    background: var(--primario);
+    border-radius: 3px 3px 0 0;
+    transition: height 0.3s ease;
+    min-height: 2px;
+}
+
+.etiqueta-num {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.lista-votantes {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.lista-votantes li {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: space-between;
+}
+
+.mensaje-vacio {
+    text-align: center;
+    color: #64748b;
+    padding: 3rem;
+    background: white;
+    border-radius: 12px;
+}
