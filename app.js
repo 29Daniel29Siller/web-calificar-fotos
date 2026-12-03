@@ -222,3 +222,38 @@ function renderizarFotos() {
 
         const botonBorrarHTML = esAdmin
             ? `<button class="btn btn-peligro" style="position:absolute; top:10px; right:10px;" onclick="borrarFoto('${foto.id}')">🗑️ Borrar</button>`
+            : '';
+
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'tarjeta-foto';
+        tarjeta.innerHTML = `
+            ${botonBorrarHTML}
+            <img src="${foto.imagenBase64}" alt="Foto a calificar">
+            <div class="cuerpo-tarjeta">
+                <div class="control-voto">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Tu calificación: <strong id="val-${foto.id}">${valorInicial}</strong> / 10</span>
+                        ${miVoto !== undefined ? '<small style="color:#16a34a;">✔ Voto guardado</small>' : ''}
+                    </div>
+                    <div class="fila-rango">
+                        <input type="range" id="rango-${foto.id}" min="1" max="10" value="${valorInicial}"
+                            oninput="document.getElementById('val-${foto.id}').textContent = this.value">
+                        <button class="btn" onclick="registrarVoto('${foto.id}')">${miVoto !== undefined ? 'Actualizar' : 'Votar'}</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-secundario" onclick="toggleResultados('${foto.id}')">
+                    📊 Resultados (${totalVotos} votos • Promedio: ${promedio})
+                </button>
+
+                <div class="panel-resultados" style="display: ${panelesAbiertos.has(foto.id) ? 'block' : 'none'};">
+                    <strong>Distribución (1 al 10):</strong>
+                    <div class="grafica-barras">${barrasHTML}</div>
+                    <strong>Personas que calificaron (${totalVotos}):</strong>
+                    <ul class="lista-votantes">${listaVotantesHTML}</ul>
+                </div>
+            </div>
+        `;
+        contenedor.appendChild(tarjeta);
+    });
+}
