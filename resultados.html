@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de Resultados</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <strong>📊 Análisis de Resultados en Vivo</strong>
+        <a href="index.html" class="btn btn-secundario" style="text-decoration: none;">← Volver a votar</a>
+    </header>
+
+    <main>
+        <div class="grid-fotos">
+            <div class="cuerpo-tarjeta" style="background: white; border-radius: 12px;">
+                <h3>Promedio por foto</h3>
+                <canvas id="graficaPromedios"></canvas>
+            </div>
+            <div class="cuerpo-tarjeta" style="background: white; border-radius: 12px;">
+                <h3>Distribución general de notas (1–10)</h3>
+                <canvas id="graficaDistribucion"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAL-_Sxk1eAXe6U3mU_94pd_nYco7vRmsw",
+            authDomain: "calificar-fotos.firebaseapp.com",
+            projectId: "calificar-fotos",
+            storageBucket: "calificar-fotos.firebasestorage.app",
+            messagingSenderId: "353593722607",
+            appId: "1:353593722607:web:28aaf4336283d939e9fd1a",
+            measurementId: "G-MRDY2SBJDP"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const q = query(collection(db, "fotos"), orderBy("creadoEn", "desc"));
+
+        let chartPromedios = null;
+        let chartDistribucion = null;
+
+        onSnapshot(q, (snapshot) => {
+            const fotos = snapshot.docs.map((d, idx) => ({
+                etiqueta: `Foto #${idx + 1}`,
+                votos: d.data().votos || {}
+            }));
+
+            const promedios = fotos.map(f => {
+                const notas = Object.values(f.votos);
+                if (!notas.length) return 0;
+                return Number((notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2));
+            });
+
+            const conteoNotas = Array(10).fill(0);
+            fotos.forEach(f => {
+                Object.values(f.votos).forEach(nota => {
+                    if (nota >= 1 && nota <= 10) conteoNotas[nota - 1]++;
+                });
+            });
+
+            const ctxProm = document.getElementById("graficaPromedios").getContext("2d");
+            if (chartPromedios) chartPromedios.destroy();
+            chartPromedios = new Chart(ctxProm, {
+                type: "bar",
+                data: {
+                    labels: fotos.map(f => f.etiqueta),
+                    datasets: [{
+                        label: "Promedio (1 a 10)",
+                        data: promedios,
+                        backgroundColor: "#2563eb"
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true, max: 10 } } }
+            });
+
+            const ctxDist = document.getElementById("graficaDistribucion").getContext("2d");
+            if (chartDistribucion) chartDistribucion.destroy();
+            chartDistribucion = new Chart(ctxDist, {
+                type: "doughnut",
+                data: {
+                    labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+                    datasets: [{
+                        label: "Cantidad de votos",
+                        data: conteoNotas
+                    }]
+                }
+            });
+        });
+    </script>
+</body>
+</html>
