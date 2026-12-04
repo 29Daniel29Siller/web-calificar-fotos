@@ -35,7 +35,11 @@
                 <button class="btn btn-secundario" style="padding: 0.3rem 0.7rem;" onclick="cerrarAdmin()">Salir de Admin</button>
             </div>
             <div class="admin-controles" style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem;">
-                <input type="text" id="input-carpeta-admin" placeholder="Carpeta (ej. Primera votación)" value="Primera votación" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; min-width: 210px;">
+                <select id="selector-carpeta-subida" onchange="manejarCambioCarpetaSubida(this.value)" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; min-width: 210px;">
+                    <option value="Primera votación">📁 Primera votación</option>
+                    <option value="__NUEVA__">➕ Nueva carpeta...</option>
+                </select>
+                <input type="text" id="input-carpeta-nueva-subida" placeholder="Nombre de la nueva carpeta..." style="display: none; padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; min-width: 210px;">
                 <input type="file" id="input-fotos-admin" accept="image/*" multiple>
                 <button class="btn" id="btn-subir" onclick="subirFotosAdmin()">Publicar fotos</button>
             </div>
@@ -50,6 +54,7 @@
                 <button class="btn btn-secundario" type="button" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;" onclick="seleccionarTodasVisibles()">Seleccionar todas</button>
                 <button class="btn btn-secundario" type="button" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;" onclick="limpiarSeleccionFotos()">Limpiar selección</button>
 
+                <button class="btn btn-secundario" type="button" id="btn-ocultar-lote" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="ocultarSeleccionadas()">👁️ Ocultar seleccionadas</button>
                 <select id="selector-carpeta-lote" style="padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 0.85rem;">
                     <option value="__NUEVA__">➕ Nueva carpeta...</option>
                 </select>

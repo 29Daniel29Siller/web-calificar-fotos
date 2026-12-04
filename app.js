@@ -43,8 +43,23 @@ window.cambiarCarpetaActiva = function(nuevaCarpeta) {
     renderizarFotos();
 };
 
+window.manejarCambioCarpetaSubida = function(valor) {
+    const inputNueva = document.getElementById("input-carpeta-nueva-subida");
+    if (!inputNueva) return;
+
+    if (valor === "__NUEVA__") {
+        inputNueva.style.display = "inline-block";
+        inputNueva.focus();
+    } else {
+        inputNueva.style.display = "none";
+        inputNueva.value = "";
+    }
+};
+
 function actualizarSelectoresCarpetas(fotosDisponibles) {
     const selectFiltro = document.getElementById("selector-carpeta");
+    const selectSubida = document.getElementById("selector-carpeta-subida");
+    const inputNuevaSubida = document.getElementById("input-carpeta-nueva-subida");
     const selectRenombrar = document.getElementById("selector-renombrar-carpeta");
     const selectLote = document.getElementById("selector-carpeta-lote");
     const btnRenombrarRapido = document.getElementById("btn-renombrar-rapido");
@@ -83,6 +98,33 @@ function actualizarSelectoresCarpetas(fotosDisponibles) {
         selectFiltro.innerHTML = opcionesFiltroHTML;
     }
 
+    if (selectSubida) {
+        const valorPrevio = selectSubida.value;
+        const carpetasConBase = carpetasOrdenadas.length > 0
+            ? carpetasOrdenadas
+            : ["Primera votación"];
+
+        let opcionesSubida = carpetasConBase.map(carpeta => `
+            <option value="${carpeta}">📁 ${carpeta}</option>
+        `).join("");
+        opcionesSubida += `<option value="__NUEVA__">➕ Nueva carpeta...</option>`;
+        selectSubida.innerHTML = opcionesSubida;
+
+        if (valorPrevio === "__NUEVA__") {
+            selectSubida.value = "__NUEVA__";
+            if (inputNuevaSubida) inputNuevaSubida.style.display = "inline-block";
+        } else if (valorPrevio && carpetasConBase.includes(valorPrevio)) {
+            selectSubida.value = valorPrevio;
+            if (inputNuevaSubida) inputNuevaSubida.style.display = "none";
+        } else if (carpetaActiva !== "TODAS" && carpetasConBase.includes(carpetaActiva)) {
+            selectSubida.value = carpetaActiva;
+            if (inputNuevaSubida) inputNuevaSubida.style.display = "none";
+        } else {
+            selectSubida.value = carpetasConBase[0];
+            if (inputNuevaSubida) inputNuevaSubida.style.display = "none";
+        }
+    }
+
     if (selectRenombrar) {
         const carpetaPreseleccionada = (carpetaActiva !== "TODAS" && carpetasSet.has(carpetaActiva))
             ? carpetaActiva
@@ -119,6 +161,7 @@ function actualizarSelectoresCarpetas(fotosDisponibles) {
 function actualizarBarraLote(fotosVisibles) {
     const barraLote = document.getElementById("barra-acciones-lote");
     const contador = document.getElementById("contador-seleccionadas");
+    const btnOcultar = document.getElementById("btn-ocultar-lote");
     const btnMover = document.getElementById("btn-mover-lote");
     const btnBorrar = document.getElementById("btn-borrar-lote");
 
@@ -141,6 +184,9 @@ function actualizarBarraLote(fotosVisibles) {
 
     if (contador) {
         contador.textContent = `${cantidad} foto(s) seleccionada(s)`;
+    }
+    if (btnOcultar) {
+        btnOcultar.disabled = cantidad === 0;
     }
     if (btnMover) {
         btnMover.disabled = cantidad === 0;
@@ -178,6 +224,41 @@ window.limpiarSeleccionFotos = function() {
     renderizarFotos();
 };
 
+window.ocultarSeleccionadas = async function() {
+    if (!esAdmin) return;
+    const ids = Array.from(fotosSeleccionadas);
+    if (ids.length === 0) {
+        alert("Selecciona al menos una foto para ocultar.");
+        return;
+    }
+
+    const btnOcultar = document.getElementById("btn-ocultar-lote");
+    const btnMover = document.getElementById("btn-mover-lote");
+    const btnBorrar = document.getElementById("btn-borrar-lote");
+    if (btnOcultar) btnOcultar.disabled = true;
+    if (btnMover) btnMover.disabled = true;
+    if (btnBorrar) btnBorrar.disabled = true;
+
+    try {
+        const batch = writeBatch(db);
+        ids.forEach(idFoto => {
+            const refFoto = doc(db, "fotos", idFoto);
+            batch.update(refFoto, { oculta: true });
+        });
+        await batch.commit();
+
+        fotosSeleccionadas.clear();
+        renderizarFotos();
+    } catch (error) {
+        alert("No se pudieron ocultar las fotos seleccionadas. Revisa tu conexión con Firebase.");
+        console.error(error);
+    } finally {
+        if (btnOcultar) btnOcultar.disabled = false;
+        if (btnMover) btnMover.disabled = false;
+        if (btnBorrar) btnBorrar.disabled = false;
+    }
+};
+
 window.moverSeleccionadasACarpeta = async function() {
     if (!esAdmin) return;
     const ids = Array.from(fotosSeleccionadas);
@@ -201,8 +282,10 @@ window.moverSeleccionadasACarpeta = async function() {
         return;
     }
 
+    const btnOcultar = document.getElementById("btn-ocultar-lote");
     const btnMover = document.getElementById("btn-mover-lote");
     const btnBorrar = document.getElementById("btn-borrar-lote");
+    if (btnOcultar) btnOcultar.disabled = true;
     if (btnMover) btnMover.disabled = true;
     if (btnBorrar) btnBorrar.disabled = true;
 
@@ -221,6 +304,7 @@ window.moverSeleccionadasACarpeta = async function() {
         alert("No se pudieron mover las fotos seleccionadas. Revisa tu conexión con Firebase.");
         console.error(error);
     } finally {
+        if (btnOcultar) btnOcultar.disabled = false;
         if (btnMover) btnMover.disabled = false;
         if (btnBorrar) btnBorrar.disabled = false;
     }
@@ -239,8 +323,10 @@ window.borrarSeleccionadas = async function() {
     );
     if (!confirmar) return;
 
+    const btnOcultar = document.getElementById("btn-ocultar-lote");
     const btnMover = document.getElementById("btn-mover-lote");
     const btnBorrar = document.getElementById("btn-borrar-lote");
+    if (btnOcultar) btnOcultar.disabled = true;
     if (btnMover) btnMover.disabled = true;
     if (btnBorrar) btnBorrar.disabled = true;
 
@@ -259,6 +345,7 @@ window.borrarSeleccionadas = async function() {
         alert("No se pudieron eliminar las fotos seleccionadas. Revisa tu conexión con Firebase.");
         console.error(error);
     } finally {
+        if (btnOcultar) btnOcultar.disabled = false;
         if (btnMover) btnMover.disabled = false;
         if (btnBorrar) btnBorrar.disabled = false;
     }
@@ -455,7 +542,8 @@ function comprimirImagen(archivo) {
 // SUBIR FOTOS COMO ADMINISTRADOR
 window.subirFotosAdmin = async function() {
     const input = document.getElementById("input-fotos-admin");
-    const inputCarpeta = document.getElementById("input-carpeta-admin");
+    const selectSubida = document.getElementById("selector-carpeta-subida");
+    const inputNuevaSubida = document.getElementById("input-carpeta-nueva-subida");
     const btn = document.getElementById("btn-subir");
     const estado = document.getElementById("estado-subida");
     const archivos = input.files;
@@ -465,9 +553,18 @@ window.subirFotosAdmin = async function() {
         return;
     }
 
-    const carpetaDestino = obtenerNombreCarpeta(
-        inputCarpeta ? inputCarpeta.value : "General"
-    );
+    if (selectSubida?.value === "__NUEVA__" && !inputNuevaSubida?.value.trim()) {
+        alert("Escribe el nombre de la nueva carpeta antes de publicar.");
+        inputNuevaSubida?.focus();
+        return;
+    }
+
+    let carpetaElegida = selectSubida ? selectSubida.value : "General";
+    if (carpetaElegida === "__NUEVA__") {
+        carpetaElegida = inputNuevaSubida ? inputNuevaSubida.value : "";
+    }
+
+    const carpetaDestino = obtenerNombreCarpeta(carpetaElegida);
 
     btn.disabled = true;
     estado.textContent = `Subiendo fotos a "${carpetaDestino}", espera un momento...`;
@@ -486,6 +583,10 @@ window.subirFotosAdmin = async function() {
         }
 
         input.value = "";
+        if (inputNuevaSubida) {
+            inputNuevaSubida.value = "";
+            inputNuevaSubida.style.display = "none";
+        }
         carpetaActiva = carpetaDestino;
         estado.textContent = `¡Fotos publicadas en "${carpetaDestino}"!`;
     } catch (error) {
