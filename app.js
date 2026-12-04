@@ -128,6 +128,7 @@ window.subirFotosAdmin = async function() {
             await addDoc(coleccionFotos, {
                 imagenBase64: imagenComprimida,
                 creadoEn: Date.now() + i,
+                oculta: false,
                 votos: {}
             });
         }
@@ -139,6 +140,14 @@ window.subirFotosAdmin = async function() {
     } finally {
         btn.disabled = false;
     }
+};
+
+window.toggleOcultarFoto = async function(idFoto, estadoActualOculta) {
+    if (!esAdmin) return;
+    const fotoRef = doc(db, "fotos", idFoto);
+    await updateDoc(fotoRef, {
+        oculta: !estadoActualOculta
+    });
 };
 
 window.borrarFoto = async function(idFoto) {
@@ -178,9 +187,15 @@ function renderizarFotos() {
     const contenedor = document.getElementById('contenedor-fotos');
     const mensajeVacio = document.getElementById('mensaje-sin-fotos');
 
-    if (fotosEnNube.length === 0) {
+    const fotosVisibles = esAdmin
+        ? fotosEnNube
+        : fotosEnNube.filter(foto => foto.oculta !== true);
+
+    if (fotosVisibles.length === 0) {
         mensajeVacio.style.display = 'block';
-        mensajeVacio.textContent = 'Aún no hay fotos publicadas. El administrador debe cargar imágenes.';
+        mensajeVacio.textContent = fotosEnNube.length === 0
+            ? 'Aún no hay fotos publicadas. El administrador debe cargar imágenes.'
+            : 'No hay fotos visibles en este momento.';
         contenedor.innerHTML = '';
         return;
     }
@@ -188,7 +203,8 @@ function renderizarFotos() {
     mensajeVacio.style.display = 'none';
     contenedor.innerHTML = '';
 
-    fotosEnNube.forEach(foto => {
+    fotosVisibles.forEach(foto => {
+        const estaOculta = foto.oculta === true;
         const diccionarioVotos = foto.votos || {};
         const listaEntradas = Object.entries(diccionarioVotos);
         const totalVotos = listaEntradas.length;
@@ -220,16 +236,32 @@ function renderizarFotos() {
             ? '<li style="color:#94a3b8;">Nadie ha calificado aún.</li>'
             : listaEntradas.map(([nombre, nota]) => `<li><span>👤 ${nombre}</span> <strong>${nota} / 10</strong></li>`).join('');
 
-        const botonBorrarHTML = esAdmin
-            ? `<button class="btn btn-peligro" style="position:absolute; top:10px; right:10px;" onclick="borrarFoto('${foto.id}')">🗑️ Borrar</button>`
+        const controlesAdminHTML = esAdmin
+            ? `
+                <div style="position:absolute; top:10px; right:10px; display:flex; gap:0.4rem; z-index:3;">
+                    <button class="btn btn-secundario" onclick="toggleOcultarFoto('${foto.id}', ${estaOculta})">
+                        ${estaOculta ? '👁️ Mostrar' : '🙈 Ocultar'}
+                    </button>
+                    <button class="btn btn-peligro" onclick="borrarFoto('${foto.id}')">🗑️ Borrar</button>
+                </div>
+              `
+            : '';
+
+        const insigniaOcultaHTML = (esAdmin && estaOculta)
+            ? `<div style="background:#fef3c7; color:#92400e; padding:0.35rem 0.6rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.6rem; font-weight:600;">🙈 Foto oculta para participantes</div>`
             : '';
 
         const tarjeta = document.createElement('div');
         tarjeta.className = 'tarjeta-foto';
+        if (esAdmin && estaOculta) {
+            tarjeta.style.opacity = '0.72';
+            tarjeta.style.border = '2px dashed #f59e0b';
+        }
         tarjeta.innerHTML = `
-            ${botonBorrarHTML}
+            ${controlesAdminHTML}
             <img src="${foto.imagenBase64}" alt="Foto a calificar">
             <div class="cuerpo-tarjeta">
+                ${insigniaOcultaHTML}
                 <div class="control-voto">
                     <div style="display:flex; justify-content:space-between;">
                         <span>Tu calificación: <strong id="val-${foto.id}">${valorInicial}</strong> / 10</span>
