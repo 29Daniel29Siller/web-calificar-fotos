@@ -45,6 +45,17 @@
                 <input type="text" id="input-nuevo-nombre-carpeta" placeholder="Nuevo nombre de carpeta..." style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; min-width: 200px;">
                 <button class="btn btn-secundario" id="btn-renombrar-carpeta" onclick="renombrarCarpetaAdmin()">Guardar nuevo nombre</button>
             </div>
+            <div id="barra-acciones-lote" style="display: none; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px dashed #fcd34d;">
+                <strong id="contador-seleccionadas" style="font-size: 0.9rem; color: #92400e;">0 foto(s) seleccionada(s)</strong>
+                <button class="btn btn-secundario" type="button" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;" onclick="seleccionarTodasVisibles()">Seleccionar todas</button>
+                <button class="btn btn-secundario" type="button" style="padding: 0.35rem 0.65rem; font-size: 0.82rem;" onclick="limpiarSeleccionFotos()">Limpiar selección</button>
+
+                <select id="selector-carpeta-lote" style="padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 0.85rem;">
+                    <option value="__NUEVA__">➕ Nueva carpeta...</option>
+                </select>
+                <button class="btn" type="button" id="btn-mover-lote" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="moverSeleccionadasACarpeta()">📁 Mover seleccionadas</button>
+                <button class="btn btn-peligro" type="button" id="btn-borrar-lote" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="borrarSeleccionadas()">🗑️ Eliminar seleccionadas</button>
+            </div>
             <small id="estado-subida" style="color: #92400e; display: block; margin-top: 0.5rem;">Las imágenes se optimizan automáticamente y se agrupan por carpeta.</small>
         </section>
 
