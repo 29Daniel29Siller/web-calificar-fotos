@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <h1 style="text-align: center; margin-top: 2rem;">Te la monto WEB</h1>
+
     <div id="pantalla-inicio">
         <div class="caja-login">
             <h2>¡Bienvenido!</h2>
@@ -31,15 +31,31 @@
     <main>
         <section id="panel-admin">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <strong>👑 Panel de Administrador — Subir fotos a la nube</strong>
+                <strong>👑 Panel de Administrador — Subir y gestionar carpetas</strong>
                 <button class="btn btn-secundario" style="padding: 0.3rem 0.7rem;" onclick="cerrarAdmin()">Salir de Admin</button>
             </div>
-            <div class="admin-controles">
+            <div class="admin-controles" style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem;">
+                <input type="text" id="input-carpeta-admin" placeholder="Carpeta (ej. Primera votación)" value="Primera votación" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; min-width: 210px;">
                 <input type="file" id="input-fotos-admin" accept="image/*" multiple>
                 <button class="btn" id="btn-subir" onclick="subirFotosAdmin()">Publicar fotos</button>
             </div>
-            <small id="estado-subida" style="color: #92400e; display: block; margin-top: 0.5rem;">Las imágenes se optimizan automáticamente para todos los celulares.</small>
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px dashed #fcd34d;">
+                <span style="font-size: 0.9rem; font-weight: 600; color: #92400e;">✏️ Cambiar nombre de carpeta:</span>
+                <select id="selector-renombrar-carpeta" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; min-width: 190px;"></select>
+                <input type="text" id="input-nuevo-nombre-carpeta" placeholder="Nuevo nombre de carpeta..." style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; min-width: 200px;">
+                <button class="btn btn-secundario" id="btn-renombrar-carpeta" onclick="renombrarCarpetaAdmin()">Guardar nuevo nombre</button>
+            </div>
+            <small id="estado-subida" style="color: #92400e; display: block; margin-top: 0.5rem;">Las imágenes se optimizan automáticamente y se agrupan por carpeta.</small>
         </section>
+
+        <div id="barra-carpetas" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center;">
+            <strong>📁 Carpeta / Ronda:</strong>
+            <select id="selector-carpeta" onchange="cambiarCarpetaActiva(this.value)" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff;">
+                <option value="TODAS">Todas las carpetas</option>
+            </select>
+            <button class="btn btn-secundario" id="btn-renombrar-rapido" style="display: none; padding: 0.35rem 0.65rem; font-size: 0.82rem;" onclick="renombrarCarpetaRapido()">✏️ Renombrar carpeta</button>
+            <span id="contador-carpeta" style="font-size: 0.85rem; color: #64748b;"></span>
+        </div>
 
         <div id="mensaje-sin-fotos" class="mensaje-vacio">
             Cargando galería en vivo...

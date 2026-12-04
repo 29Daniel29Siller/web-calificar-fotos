@@ -8,7 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .contenedor-analisis {
-            max-width: 900px;
+            max-width: 920px;
             margin: 1.5rem auto;
             background: #ffffff;
             border-radius: 14px;
@@ -25,12 +25,19 @@
             margin-bottom: 1.5rem;
         }
 
+        .controles-filtros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
         .barra-selector select {
             padding: 0.55rem 0.8rem;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
             font-size: 0.95rem;
-            min-width: 220px;
+            min-width: 200px;
+            background: #ffffff;
         }
 
         .grid-detalle {
@@ -78,9 +85,10 @@
 
         .resumen-metricas {
             display: flex;
-            gap: 1rem;
+            flex-wrap: wrap;
+            gap: 0.6rem;
             margin-bottom: 1rem;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         .resumen-metricas span {
@@ -122,10 +130,13 @@
         <section class="contenedor-analisis">
             <div class="barra-selector">
                 <div>
-                    <h2 style="margin: 0;">Detalle por foto</h2>
-                    <small style="color: #64748b;">Selecciona una foto para ver su dona central y quiénes votaron.</small>
+                    <h2 style="margin: 0;">Detalle por carpeta y foto</h2>
+                    <small style="color: #64748b;">Filtra por carpeta y elige una foto para ver su dona central y votantes.</small>
                 </div>
-                <select id="selector-foto" aria-label="Seleccionar foto"></select>
+                <div class="controles-filtros">
+                    <select id="selector-carpeta" aria-label="Filtrar por carpeta"></select>
+                    <select id="selector-foto" aria-label="Seleccionar foto"></select>
+                </div>
             </div>
 
             <div id="mensaje-estado" style="text-align: center; padding: 2rem; color: #64748b;">
@@ -140,6 +151,7 @@
 
                 <div class="panel-votantes-detalle">
                     <div class="resumen-metricas">
+                        <span id="metrica-carpeta">Carpeta: -</span>
                         <span id="metrica-promedio">Promedio: -</span>
                         <span id="metrica-total">Votos: 0</span>
                     </div>
@@ -168,15 +180,18 @@
         const db = getFirestore(app);
         const q = query(collection(db, "fotos"), orderBy("creadoEn", "desc"));
 
-        const selector = document.getElementById("selector-foto");
+        const selectorCarpeta = document.getElementById("selector-carpeta");
+        const selectorFoto = document.getElementById("selector-foto");
         const mensajeEstado = document.getElementById("mensaje-estado");
         const contenidoAnalisis = document.getElementById("contenido-analisis");
         const fotoCentro = document.getElementById("foto-centro");
+        const metricaCarpeta = document.getElementById("metrica-carpeta");
         const metricaPromedio = document.getElementById("metrica-promedio");
         const metricaTotal = document.getElementById("metrica-total");
         const listaVotantes = document.getElementById("lista-votantes");
 
         let fotosCargadas = [];
+        let carpetaSeleccionada = "TODAS";
         let idSeleccionado = null;
         let instanciaDona = null;
 
@@ -185,8 +200,19 @@
             "#22c55e", "#10b981", "#06b6d4", "#3b82f6", "#6366f1"
         ];
 
-        selector.addEventListener("change", () => {
-            idSeleccionado = selector.value;
+        function obtenerNombreCarpeta(valor) {
+            const limpio = (valor || "").trim();
+            return limpio || "General";
+        }
+
+        selectorCarpeta.addEventListener("change", () => {
+            carpetaSeleccionada = selectorCarpeta.value;
+            idSeleccionado = null;
+            sincronizarSelectoresYRenderizar();
+        });
+
+        selectorFoto.addEventListener("change", () => {
+            idSeleccionado = selectorFoto.value;
             renderizarAnalisis();
         });
 
@@ -196,7 +222,10 @@
                 numero: index + 1,
                 ...docSnap.data()
             }));
+            sincronizarSelectoresYRenderizar();
+        });
 
+        function sincronizarSelectoresYRenderizar() {
             if (fotosCargadas.length === 0) {
                 contenidoAnalisis.style.display = "none";
                 mensajeEstado.style.display = "block";
@@ -204,26 +233,51 @@
                 return;
             }
 
-            if (!idSeleccionado || !fotosCargadas.some(f => f.id === idSeleccionado)) {
-                idSeleccionado = fotosCargadas[0].id;
+            const carpetasSet = new Set(fotosCargadas.map(f => obtenerNombreCarpeta(f.carpeta)));
+            const carpetasOrdenadas = Array.from(carpetasSet).sort((a, b) => a.localeCompare(b, "es"));
+
+            if (carpetaSeleccionada !== "TODAS" && !carpetasSet.has(carpetaSeleccionada)) {
+                carpetaSeleccionada = "TODAS";
             }
 
-            selector.innerHTML = fotosCargadas.map(f => {
+            selectorCarpeta.innerHTML =
+                `<option value="TODAS" ${carpetaSeleccionada === "TODAS" ? "selected" : ""}>Todas las carpetas</option>` +
+                carpetasOrdenadas.map(c => `<option value="${c}" ${carpetaSeleccionada === c ? "selected" : ""}>📁 ${c}</option>`).join("");
+
+            const fotosFiltradas = carpetaSeleccionada === "TODAS"
+                ? fotosCargadas
+                : fotosCargadas.filter(f => obtenerNombreCarpeta(f.carpeta) === carpetaSeleccionada);
+
+            if (fotosFiltradas.length === 0) {
+                contenidoAnalisis.style.display = "none";
+                mensajeEstado.style.display = "block";
+                mensajeEstado.textContent = `No hay fotos en la carpeta "${carpetaSeleccionada}".`;
+                return;
+            }
+
+            if (!idSeleccionado || !fotosFiltradas.some(f => f.id === idSeleccionado)) {
+                idSeleccionado = fotosFiltradas[0].id;
+            }
+
+            selectorFoto.innerHTML = fotosFiltradas.map(f => {
                 const votosObj = f.votos || {};
                 const cant = Object.keys(votosObj).length;
-                return `<option value="${f.id}" ${f.id === idSeleccionado ? "selected" : ""}>Foto #${f.numero} (${cant} voto${cant === 1 ? "" : "s"})</option>`;
+                const carpetaLabel = obtenerNombreCarpeta(f.carpeta);
+                return `<option value="${f.id}" ${f.id === idSeleccionado ? "selected" : ""}>Foto #${f.numero} • ${carpetaLabel} (${cant} voto${cant === 1 ? "" : "s"})</option>`;
             }).join("");
 
             mensajeEstado.style.display = "none";
             contenidoAnalisis.style.display = "grid";
             renderizarAnalisis();
-        });
+        }
 
         function renderizarAnalisis() {
             const foto = fotosCargadas.find(f => f.id === idSeleccionado);
             if (!foto) return;
 
+            const carpetaLabel = obtenerNombreCarpeta(foto.carpeta);
             fotoCentro.src = foto.imagenBase64 || "";
+            metricaCarpeta.textContent = `📁 ${carpetaLabel}`;
 
             const votosObj = foto.votos || {};
             const entradas = Object.entries(votosObj);
