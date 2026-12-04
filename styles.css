@@ -141,7 +141,7 @@ main {
 .tarjeta-foto img {
     width: 100%;
     height: 240px;
-    object-fit: cover;
+    object-fit: scale-down;
 }
 
 .cuerpo-tarjeta {

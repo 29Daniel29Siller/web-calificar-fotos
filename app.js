@@ -240,7 +240,7 @@ function renderizarFotos() {
             ? `
                 <div style="position:absolute; top:10px; right:10px; display:flex; gap:0.4rem; z-index:3;">
                     <button class="btn btn-secundario" onclick="toggleOcultarFoto('${foto.id}', ${estaOculta})">
-                        ${estaOculta ? '👁️ Mostrar' : '🙈 Ocultar'}
+                        ${estaOculta ? '👁️ Mostrar' : '👁️ Ocultar'}
                     </button>
                     <button class="btn btn-peligro" onclick="borrarFoto('${foto.id}')">🗑️ Borrar</button>
                 </div>
